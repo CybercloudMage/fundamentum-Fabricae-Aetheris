@@ -12,7 +12,7 @@ on:
       foundry_public_ip:
         description: 'Public IP address for the Microsoft Foundry service'
         required: true
-    
+
 jobs:
   deploy:
     uses: ./.github/workflows/workflow-deploy.yml
