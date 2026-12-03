@@ -16,6 +16,10 @@ on:
         type: string
         description: 'Azure location for resources'
         required: true
+      foundry_public_ip:
+        type: string
+        description: 'Public IP address for the Microsoft Foundry service'
+        required: true
 
 jobs:
   deploy:
@@ -25,11 +29,13 @@ jobs:
       contents: read
       id-token: write
     env:
+      TF_VARS_ENVIRONMENT: ${{ github.event.inputs.environment }}
       TF_VARS_ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
       TF_VARS_ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
       TF_VARS_ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
       TF_VARS_ROOT_RESOURCE_GROUP_NAME: ${{ github.event.inputs.root_resource_group_name }}
       TF_VARS_ARM_LOCATION: ${{ github.event.inputs.arm_location }}
+      TF_VARS_FOUNDRY_PUBLIC_IP: ${{ github.event.inputs.foundry_public_ip }}
     steps:
       - name: Login with Azure App Registration
         uses: azure/login@v3

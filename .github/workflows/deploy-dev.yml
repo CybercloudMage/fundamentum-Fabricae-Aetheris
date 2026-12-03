@@ -2,6 +2,16 @@ name: Deploy Infrastructure to Dev Environment
 
 on:
   workflow_dispatch:
+    inputs:
+      root_resource_group_name:
+        description: 'Root resource group name'
+        required: true
+      arm_location:
+        description: 'ARM location'
+        required: true
+      foundry_public_ip:
+        description: 'Public IP address for the Microsoft Foundry service'
+        required: true
     
 jobs:
   deploy:
@@ -12,3 +22,6 @@ jobs:
     secrets: inherit
     with:
       environment: dev
+      root_resource_group_name: ${{ github.event.inputs.root_resource_group_name }}
+      arm_location: ${{ github.event.inputs.arm_location }}
+      foundry_public_ip: ${{ github.event.inputs.foundry_public_ip }}

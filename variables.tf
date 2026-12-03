@@ -29,6 +29,16 @@ variable "ARM_SUBSCRIPTION_ID" {
   }
 }
 
+# Environment that is being targeted for the deployment
+variable "ENVIRONMENT" {
+  description = "The environment that is being targeted for the deployment (e.g., dev, prod)."
+  type        = string
+  validation {
+    condition     = contains(["dev", "test", "prod"], lower(var.ENVIRONMENT))
+    error_message = "The environment must be either 'dev', 'test' or 'prod'."
+  }
+}
+
 # Configuration for the root resource group of the Terraform deployment
 variable "ROOT_RESOURCE_GROUP_NAME" {
   description = "The name of the root resource group where resources will be applied."
@@ -64,5 +74,16 @@ variable "ARM_LOCATION" {
       "westus3",
     ], lower(var.ARM_LOCATION))
     error_message = "ARM_LOCATION must be a region verified to provide the full Microsoft Foundry feature set. Check Microsoft's current regional availability before adding a region to this allowlist."
+  }
+}
+
+# Configuration of a public IP address for the Microsoft Foundry service to be accessible from action
+variable "FOUNDRY_PUBLIC_IP" {
+  description = "The public IP address that will be used to access the Microsoft Foundry service."
+  type        = string
+
+  validation {
+    condition     = can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}$", var.FOUNDRY_PUBLIC_IP))
+    error_message = "The public IP address must be a valid IPv4 address."
   }
 }
