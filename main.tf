@@ -81,10 +81,12 @@ resource "azurerm_cosmosdb_account" "cosmos_db" {
 }
 
 # Azure Foundry IQ resource
-resource "azurerm_foundry_iq" "foundry_iq" {
+resource "azurerm_search_service" "foundry_iq" {
   name                = "fiq-${var.ROOT_RESOURCE_GROUP_NAME}"
   location            = azurerm_resource_group.root.location
   resource_group_name = azurerm_resource_group.root.name
+  sku                 = "standard"
+  allowed_ips         = [var.FOUNDRY_PUBLIC_IP]
   depends_on          = [azurerm_log_analytics_workspace.log_analytics]
 }
 
@@ -120,6 +122,10 @@ resource "azurerm_subnet" "inbound_subnet" {
   virtual_network_name = azurerm_virtual_network.vnet.name
   address_prefixes     = ["10.0.1.0/24"]
   depends_on           = [azurerm_virtual_network.vnet]
+
+  service_endpoint {
+    service = "Microsoft.CognitiveServices"
+  }
 }
 
 # Azure Subnet for outbound access within the virtual network
@@ -149,12 +155,14 @@ resource "azurerm_key_vault_key" "foundry_encryption_key" {
 
 # Microsoft Foundry service instance
 resource "azurerm_cognitive_account" "foundry_service" {
-  name                = "fs-${var.ROOT_RESOURCE_GROUP_NAME}"
-  location            = azurerm_resource_group.root.location
-  resource_group_name = azurerm_resource_group.root.name
-  kind                = "AIServices"
-  sku_name            = "S0"
-  depends_on          = [
+  name                       = "fs-${var.ROOT_RESOURCE_GROUP_NAME}"
+  location                   = azurerm_resource_group.root.location
+  resource_group_name        = azurerm_resource_group.root.name
+  kind                       = "AIServices"
+  sku_name                   = "S0"
+  custom_subdomain_name      = "fs-${var.ROOT_RESOURCE_GROUP_NAME}"
+  project_management_enabled = true
+  depends_on = [
     azurerm_log_analytics_workspace.log_analytics,
     azurerm_application_insights.app_insights,
     azurerm_cosmosdb_account.cosmos_db,
@@ -165,6 +173,10 @@ resource "azurerm_cognitive_account" "foundry_service" {
     azurerm_key_vault.key_vault,
     azurerm_key_vault_key.foundry_encryption_key
   ]
+
+  identity {
+    type = "SystemAssigned"
+  }
 
   network_acls {
     default_action = "Deny"
