@@ -13,7 +13,7 @@ terraform {
 }
 
 provider "azurerm" {
-  subscription_id = var.ARM_SUBSCRIPTION_ID
+  subscription_id = trimspace(var.ARM_SUBSCRIPTION_ID)
   tenant_id       = var.ARM_TENANT_ID
   client_id       = var.ARM_CLIENT_ID
   features {}

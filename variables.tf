@@ -24,7 +24,7 @@ variable "ARM_SUBSCRIPTION_ID" {
   type        = string
 
   validation {
-    condition     = can(regex("^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$", var.ARM_SUBSCRIPTION_ID))
+    condition     = can(regex("^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$", trimspace(var.ARM_SUBSCRIPTION_ID)))
     error_message = "The subscription value must be a valid Azure subscription ID in GUID format."
   }
 }
