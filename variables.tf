@@ -87,3 +87,25 @@ variable "FOUNDRY_PUBLIC_IP" {
     error_message = "The public IP address must be a valid IPv4 address."
   }
 }
+
+# Generate separate 24-character names for Azure Key Vault and Storage Account.
+resource "random_id" "key_vault_name" {
+  byte_length = 11
+}
+
+resource "random_id" "storage_account_name" {
+  byte_length = 12
+}
+
+# Locals created to address space trimming and other issues that might be problematic for the deployments.
+locals {
+  arm_tenant_id            = trimspace(var.ARM_TENANT_ID)
+  arm_client_id            = trimspace(var.ARM_CLIENT_ID)
+  arm_subscription_id      = trimspace(var.ARM_SUBSCRIPTION_ID)
+  environment              = lower(trimspace(var.ENVIRONMENT))
+  root_resource_group_name = trimspace(var.ROOT_RESOURCE_GROUP_NAME)
+  arm_location             = lower(trimspace(var.ARM_LOCATION))
+  foundry_public_ip        = trimspace(var.FOUNDRY_PUBLIC_IP)
+  key_vault_name           = "kv${random_id.key_vault_name.hex}"
+  storage_account_name     = "st${random_id.storage_account_name.hex}"
+}

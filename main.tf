@@ -34,7 +34,7 @@ resource "azurerm_application_insights" "app_insights" {
 
 # Azure Key Vault for storing secrets and sensitive configuration
 resource "azurerm_key_vault" "key_vault" {
-  name                       = "kv-${local.root_resource_group_name}"
+  name                       = local.key_vault_name
   location                   = azurerm_resource_group.root.location
   resource_group_name        = azurerm_resource_group.root.name
   depends_on                 = [azurerm_log_analytics_workspace.log_analytics]
@@ -92,7 +92,7 @@ resource "azurerm_search_service" "foundry_iq" {
 
 # Storage account for storing state and other data
 resource "azurerm_storage_account" "storage_account" {
-  name                     = "st${local.root_resource_group_name}"
+  name                     = local.storage_account_name
   resource_group_name      = azurerm_resource_group.root.name
   location                 = azurerm_resource_group.root.location
   account_tier             = "Standard"
