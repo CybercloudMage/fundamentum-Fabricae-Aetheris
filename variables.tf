@@ -4,7 +4,7 @@ variable "ARM_TENANT_ID" {
   type        = string
 
   validation {
-    condition     = can(regex("^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$", var.ARM_TENANT_ID))
+    condition     = can(regex("^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$", trimspace(var.ARM_TENANT_ID)))
     error_message = "The tenant value must be a valid Azure tenant ID in GUID format."
   }
 }
@@ -14,7 +14,7 @@ variable "ARM_CLIENT_ID" {
   type        = string
 
   validation {
-    condition     = can(regex("^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$", var.ARM_CLIENT_ID))
+    condition     = can(regex("^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$", trimspace(var.ARM_CLIENT_ID)))
     error_message = "The client value must be a valid Azure client ID in GUID format."
   }
 }
@@ -34,7 +34,7 @@ variable "ENVIRONMENT" {
   description = "The environment that is being targeted for the deployment (e.g., dev, prod)."
   type        = string
   validation {
-    condition     = contains(["dev", "test", "prod"], lower(var.ENVIRONMENT))
+    condition     = contains(["dev", "test", "prod"], lower(trimspace(var.ENVIRONMENT)))
     error_message = "The environment must be either 'dev', 'test' or 'prod'."
   }
 }
@@ -72,7 +72,7 @@ variable "ARM_LOCATION" {
       "westus",
       "westus2",
       "westus3",
-    ], lower(var.ARM_LOCATION))
+    ], lower(trimspace(var.ARM_LOCATION)))
     error_message = "ARM_LOCATION must be a region verified to provide the full Microsoft Foundry feature set. Check Microsoft's current regional availability before adding a region to this allowlist."
   }
 }
@@ -83,7 +83,7 @@ variable "FOUNDRY_PUBLIC_IP" {
   type        = string
 
   validation {
-    condition     = can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}$", var.FOUNDRY_PUBLIC_IP))
+    condition     = can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}$", trimspace(var.FOUNDRY_PUBLIC_IP)))
     error_message = "The public IP address must be a valid IPv4 address."
   }
 }

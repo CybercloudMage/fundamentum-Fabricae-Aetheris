@@ -2,39 +2,39 @@ data "azurerm_client_config" "current" {}
 
 # Root resource group for the Terraform deployment
 resource "azurerm_resource_group" "root" {
-  name     = "rg-${var.ROOT_RESOURCE_GROUP_NAME}"
-  location = var.ARM_LOCATION
+  name     = "rg-${local.root_resource_group_name}"
+  location = local.arm_location
   tags = {
-    environment = var.ENVIRONMENT
+    environment = local.environment
   }
 }
 
 # Azure Log Analytics workspace
 resource "azurerm_log_analytics_workspace" "log_analytics" {
-  name                = "law-${var.ROOT_RESOURCE_GROUP_NAME}"
+  name                = "law-${local.root_resource_group_name}"
   location            = azurerm_resource_group.root.location
   resource_group_name = azurerm_resource_group.root.name
   sku                 = "PerGB2018"
   tags = {
-    environment = var.ENVIRONMENT
+    environment = local.environment
   }
 }
 
 # Azure Application Insights on the Log Analytics workspace
 resource "azurerm_application_insights" "app_insights" {
-  name                = "ai-${var.ROOT_RESOURCE_GROUP_NAME}"
+  name                = "ai-${local.root_resource_group_name}"
   location            = azurerm_resource_group.root.location
   resource_group_name = azurerm_resource_group.root.name
   depends_on          = [azurerm_log_analytics_workspace.log_analytics]
   application_type    = "web"
   tags = {
-    environment = var.ENVIRONMENT
+    environment = local.environment
   }
 }
 
 # Azure Key Vault for storing secrets and sensitive configuration
 resource "azurerm_key_vault" "key_vault" {
-  name                = "kv-${var.ROOT_RESOURCE_GROUP_NAME}"
+  name                = "kv-${local.root_resource_group_name}"
   location            = azurerm_resource_group.root.location
   resource_group_name = azurerm_resource_group.root.name
   depends_on          = [azurerm_log_analytics_workspace.log_analytics]
@@ -42,7 +42,7 @@ resource "azurerm_key_vault" "key_vault" {
   tenant_id           = data.azurerm_client_config.current.tenant_id
   rbac_authorization_enabled = true
   tags = {
-    environment = var.ENVIRONMENT
+    environment = local.environment
   }
   access_policy {
     tenant_id = data.azurerm_client_config.current.tenant_id
@@ -64,7 +64,7 @@ resource "azurerm_monitor_diagnostic_setting" "key_vault" {
 
 # Azure Cosmos DB for globally distributed, multi-model database services
 resource "azurerm_cosmosdb_account" "cosmos_db" {
-  name                = "cosmos-${var.ROOT_RESOURCE_GROUP_NAME}"
+  name                = "cosmos-${local.root_resource_group_name}"
   location            = azurerm_resource_group.root.location
   resource_group_name = azurerm_resource_group.root.name
   offer_type          = "Standard"
@@ -82,42 +82,42 @@ resource "azurerm_cosmosdb_account" "cosmos_db" {
 
 # Azure Foundry IQ resource
 resource "azurerm_search_service" "foundry_iq" {
-  name                = "fiq-${var.ROOT_RESOURCE_GROUP_NAME}"
+  name                = "fiq-${local.root_resource_group_name}"
   location            = azurerm_resource_group.root.location
   resource_group_name = azurerm_resource_group.root.name
   sku                 = "standard"
-  allowed_ips         = [var.FOUNDRY_PUBLIC_IP]
+  allowed_ips         = [local.foundry_public_ip]
   depends_on          = [azurerm_log_analytics_workspace.log_analytics]
 }
 
 # Storage account for storing state and other data
 resource "azurerm_storage_account" "storage_account" {
-  name                     = "st${var.ROOT_RESOURCE_GROUP_NAME}"
+  name                     = "st${local.root_resource_group_name}"
   resource_group_name      = azurerm_resource_group.root.name
   location                 = azurerm_resource_group.root.location
   account_tier             = "Standard"
   account_replication_type = "LRS"
   depends_on               = [azurerm_log_analytics_workspace.log_analytics]
   tags = {
-    environment = var.ENVIRONMENT
+    environment = local.environment
   }
 }
 
 # Azure Virtual Network for networking and connectivity between resources
 resource "azurerm_virtual_network" "vnet" {
-  name                = "vnet-${var.ROOT_RESOURCE_GROUP_NAME}"
+  name                = "vnet-${local.root_resource_group_name}"
   location            = azurerm_resource_group.root.location
   resource_group_name = azurerm_resource_group.root.name
   address_space       = ["10.0.0.0/16"]
   depends_on          = [azurerm_log_analytics_workspace.log_analytics]
   tags = {
-    environment = var.ENVIRONMENT
+    environment = local.environment
   }
 }
 
 # Azure Subnet for inbound access within the virtual network
 resource "azurerm_subnet" "inbound_subnet" {
-  name                 = "inbound-${var.ROOT_RESOURCE_GROUP_NAME}"
+  name                 = "inbound-${local.root_resource_group_name}"
   resource_group_name  = azurerm_resource_group.root.name
   virtual_network_name = azurerm_virtual_network.vnet.name
   address_prefixes     = ["10.0.1.0/24"]
@@ -130,7 +130,7 @@ resource "azurerm_subnet" "inbound_subnet" {
 
 # Azure Subnet for outbound access within the virtual network
 resource "azurerm_subnet" "outbound_subnet" {
-  name                 = "outbound-${var.ROOT_RESOURCE_GROUP_NAME}"
+  name                 = "outbound-${local.root_resource_group_name}"
   resource_group_name  = azurerm_resource_group.root.name
   virtual_network_name = azurerm_virtual_network.vnet.name
   address_prefixes     = ["10.0.2.0/24"]
@@ -139,7 +139,7 @@ resource "azurerm_subnet" "outbound_subnet" {
 
 # Foundry encryption key for securing sensitive data
 resource "azurerm_key_vault_key" "foundry_encryption_key" {
-  name         = "foundry-key-${var.ROOT_RESOURCE_GROUP_NAME}"
+  name         = "foundry-key-${local.root_resource_group_name}"
   key_vault_id = azurerm_key_vault.key_vault.id
   key_type     = "RSA"
   key_size     = 2048
@@ -149,18 +149,18 @@ resource "azurerm_key_vault_key" "foundry_encryption_key" {
     prevent_destroy = true
   }
   tags = {
-    environment = var.ENVIRONMENT
+    environment = local.environment
   }
 }
 
 # Microsoft Foundry service instance
 resource "azurerm_cognitive_account" "foundry_service" {
-  name                       = "fs-${var.ROOT_RESOURCE_GROUP_NAME}"
+  name                       = "fs-${local.root_resource_group_name}"
   location                   = azurerm_resource_group.root.location
   resource_group_name        = azurerm_resource_group.root.name
   kind                       = "AIServices"
   sku_name                   = "S0"
-  custom_subdomain_name      = "fs-${var.ROOT_RESOURCE_GROUP_NAME}"
+  custom_subdomain_name      = "fs-${local.root_resource_group_name}"
   project_management_enabled = true
   depends_on = [
     azurerm_log_analytics_workspace.log_analytics,
@@ -180,20 +180,20 @@ resource "azurerm_cognitive_account" "foundry_service" {
 
   network_acls {
     default_action = "Deny"
-    ip_rules       = [var.FOUNDRY_PUBLIC_IP]
+    ip_rules       = [local.foundry_public_ip]
 
     virtual_network_rules {
       subnet_id = azurerm_subnet.inbound_subnet.id
     }
   }
   tags = {
-    environment = var.ENVIRONMENT
+    environment = local.environment
   }
 }
 
 # First project in the Microsoft Foundry service
 resource "azurerm_cognitive_account_project" "foundry_project" {
-  name                 = "fp-${var.ROOT_RESOURCE_GROUP_NAME}"
+  name                 = "fp-${local.root_resource_group_name}"
   location             = azurerm_resource_group.root.location
   cognitive_account_id = azurerm_cognitive_account.foundry_service.id
   depends_on           = [
@@ -205,6 +205,6 @@ resource "azurerm_cognitive_account_project" "foundry_project" {
 
   description = "First project in the Microsoft Foundry service"
   tags = {
-    environment = var.ENVIRONMENT
+    environment = local.environment
   }
 }
