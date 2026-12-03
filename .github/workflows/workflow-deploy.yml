@@ -43,6 +43,7 @@ jobs:
           tenant-id: ${{ secrets.ARM_TENANT_ID }}
           client-id: ${{ secrets.ARM_CLIENT_ID }}
           allow-no-subscriptions: true
+          enable-AzPSSession: true
 
       - name: Install Terraform
         uses: hashicorp/setup-terraform@v4
