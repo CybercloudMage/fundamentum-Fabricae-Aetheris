@@ -1,4 +1,4 @@
-data "azurerm_client_config" "current" {} 
+data "azurerm_client_config" "current" {}
 
 # Root resource group for the Terraform deployment
 resource "azurerm_resource_group" "root" {
@@ -34,19 +34,19 @@ resource "azurerm_application_insights" "app_insights" {
 
 # Azure Key Vault for storing secrets and sensitive configuration
 resource "azurerm_key_vault" "key_vault" {
-  name                = "kv-${local.root_resource_group_name}"
-  location            = azurerm_resource_group.root.location
-  resource_group_name = azurerm_resource_group.root.name
-  depends_on          = [azurerm_log_analytics_workspace.log_analytics]
-  sku_name            = "standard"
-  tenant_id           = data.azurerm_client_config.current.tenant_id
+  name                       = "kv-${local.root_resource_group_name}"
+  location                   = azurerm_resource_group.root.location
+  resource_group_name        = azurerm_resource_group.root.name
+  depends_on                 = [azurerm_log_analytics_workspace.log_analytics]
+  sku_name                   = "standard"
+  tenant_id                  = data.azurerm_client_config.current.tenant_id
   rbac_authorization_enabled = true
   tags = {
     environment = local.environment
   }
   access_policy {
-    tenant_id = data.azurerm_client_config.current.tenant_id
-    object_id = data.azurerm_client_config.current.object_id
+    tenant_id          = data.azurerm_client_config.current.tenant_id
+    object_id          = data.azurerm_client_config.current.object_id
     secret_permissions = ["get", "list", "set", "delete"]
   }
 }
@@ -55,7 +55,7 @@ resource "azurerm_monitor_diagnostic_setting" "key_vault" {
   name                       = "diag-${azurerm_key_vault.key_vault.name}"
   target_resource_id         = azurerm_key_vault.key_vault.id
   log_analytics_workspace_id = azurerm_log_analytics_workspace.log_analytics.id
-  depends_on                = [azurerm_key_vault.key_vault]
+  depends_on                 = [azurerm_key_vault.key_vault]
 
   enabled_log {
     category = "AuditEvent"
@@ -143,7 +143,7 @@ resource "azurerm_key_vault_key" "foundry_encryption_key" {
   key_vault_id = azurerm_key_vault.key_vault.id
   key_type     = "RSA"
   key_size     = 2048
-  key_opts = ["decrypt", "encrypt", "sign", "verify", "wrapKey", "unwrapKey"]
+  key_opts     = ["decrypt", "encrypt", "sign", "verify", "wrapKey", "unwrapKey"]
   depends_on   = [azurerm_log_analytics_workspace.log_analytics]
   lifecycle {
     prevent_destroy = true
@@ -196,7 +196,7 @@ resource "azurerm_cognitive_account_project" "foundry_project" {
   name                 = "fp-${local.root_resource_group_name}"
   location             = azurerm_resource_group.root.location
   cognitive_account_id = azurerm_cognitive_account.foundry_service.id
-  depends_on           = [
+  depends_on = [
     azurerm_cognitive_account.foundry_service
   ]
   identity {
