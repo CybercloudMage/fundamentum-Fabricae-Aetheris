@@ -47,7 +47,7 @@ jobs:
           enable-AzPSSession: true
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install Terraform
         uses: hashicorp/setup-terraform@v4
