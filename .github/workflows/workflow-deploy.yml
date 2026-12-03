@@ -1,0 +1,70 @@
+name: Core IaC Deployment Workflow
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        description: 'Deployment environment'
+        required: true
+        default: 'dev'
+      root_resource_group_name:
+        type: string
+        description: 'Root resource group name'
+        required: true
+      arm_location:
+        type: string
+        description: 'Azure location for resources'
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_VARS_ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      TF_VARS_ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      TF_VARS_ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+      TF_VARS_ROOT_RESOURCE_GROUP_NAME: ${{ github.event.inputs.root_resource_group_name }}
+      TF_VARS_ARM_LOCATION: ${{ github.event.inputs.arm_location }}
+    steps:
+      - name: Login with Azure App Registration
+        uses: azure/login@v3
+        with:
+          tenant-id: ${{ secrets.ARM_TENANT_ID }}
+          client-id: ${{ secrets.ARM_CLIENT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ">= 1.17.0, < 1.18.0"
+
+      - name: Terraform Init
+        run: |
+          container_name="${GITHUB_REPOSITORY_OWNER,,}"
+          terraform init -input=false \
+            -backend-config="use_azuread_auth=true" \
+            -backend-config="use_oidc=true" \
+            -backend-config="tenant_id=${{ secrets.ARM_TENANT_ID }}" \
+            -backend-config="client_id=${{ secrets.ARM_CLIENT_ID }}" \
+            -backend-config="subscription_id=${{ secrets.TF_BACKEND_SUBSCRIPTION_ID }}" \
+            -backend-config="resource_group_name=${{ secrets.TF_BACKEND_RESOURCE_GROUP_NAME }}" \
+            -backend-config="storage_account_name=${{ secrets.TF_BACKEND_STORAGE_ACCOUNT_NAME }}" \
+            -backend-config="container_name=${container_name}" \
+            -backend-config="key=${{ github.event.repository.name }}/state-${{ github.event.inputs.environment }}.tfstate"
+
+      - name: Terraform Validation
+        run: |
+          terraform validate
+
+      - name: Terraform Plan
+        run: |
+          terraform plan -input=false -out=tfplan
+
+      - name: Terraform Apply
+        run: |
+          terraform apply -input=false tfplan
