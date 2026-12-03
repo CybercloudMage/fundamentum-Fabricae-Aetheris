@@ -38,9 +38,6 @@ jobs:
       TF_VAR_ARM_LOCATION: ${{ inputs.arm_location }}
       TF_VAR_FOUNDRY_PUBLIC_IP: ${{ inputs.foundry_public_ip }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
       - name: Login with Azure App Registration
         uses: azure/login@v3
         with:
@@ -48,6 +45,9 @@ jobs:
           client-id: ${{ secrets.ARM_CLIENT_ID }}
           allow-no-subscriptions: true
           enable-AzPSSession: true
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Install Terraform
         uses: hashicorp/setup-terraform@v4
