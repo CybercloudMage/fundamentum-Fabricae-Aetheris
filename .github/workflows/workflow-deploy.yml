@@ -24,19 +24,23 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ github.event.inputs.environment }}
+    environment: ${{ inputs.environment }}
     permissions:
       contents: read
       id-token: write
     env:
-      TF_VARS_ENVIRONMENT: ${{ github.event.inputs.environment }}
-      TF_VARS_ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
-      TF_VARS_ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
-      TF_VARS_ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
-      TF_VARS_ROOT_RESOURCE_GROUP_NAME: ${{ github.event.inputs.root_resource_group_name }}
-      TF_VARS_ARM_LOCATION: ${{ github.event.inputs.arm_location }}
-      TF_VARS_FOUNDRY_PUBLIC_IP: ${{ github.event.inputs.foundry_public_ip }}
+      ARM_USE_OIDC: "true"
+      TF_VAR_ENVIRONMENT: ${{ inputs.environment }}
+      TF_VAR_ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      TF_VAR_ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      TF_VAR_ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+      TF_VAR_ROOT_RESOURCE_GROUP_NAME: ${{ inputs.root_resource_group_name }}
+      TF_VAR_ARM_LOCATION: ${{ inputs.arm_location }}
+      TF_VAR_FOUNDRY_PUBLIC_IP: ${{ inputs.foundry_public_ip }}
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Login with Azure App Registration
         uses: azure/login@v3
         with:
@@ -62,7 +66,7 @@ jobs:
             -backend-config="resource_group_name=${{ secrets.TF_BACKEND_RESOURCE_GROUP_NAME }}" \
             -backend-config="storage_account_name=${{ secrets.TF_BACKEND_STORAGE_ACCOUNT_NAME }}" \
             -backend-config="container_name=${container_name}" \
-            -backend-config="key=${{ github.event.repository.name }}/state-${{ github.event.inputs.environment }}.tfstate"
+            -backend-config="key=${{ github.event.repository.name }}/state-${{ inputs.environment }}.tfstate"
 
       - name: Terraform Validation
         run: |
