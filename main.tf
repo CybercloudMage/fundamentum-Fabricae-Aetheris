@@ -4,7 +4,7 @@ data "azurerm_client_config" "current" {}
 resource "azurerm_resource_group" "root" {
   name     = "rg-${local.root_resource_group_name}"
   location = local.arm_location
-  tags = {
+  tags     = {
     environment = local.environment
   }
 }
@@ -15,7 +15,7 @@ resource "azurerm_log_analytics_workspace" "log_analytics" {
   location            = azurerm_resource_group.root.location
   resource_group_name = azurerm_resource_group.root.name
   sku                 = "PerGB2018"
-  tags = {
+  tags                = {
     environment = local.environment
   }
 }
@@ -27,7 +27,7 @@ resource "azurerm_application_insights" "app_insights" {
   resource_group_name = azurerm_resource_group.root.name
   depends_on          = [azurerm_log_analytics_workspace.log_analytics]
   application_type    = "web"
-  tags = {
+  tags                = {
     environment = local.environment
   }
 }
@@ -41,13 +41,38 @@ resource "azurerm_key_vault" "key_vault" {
   sku_name                   = "standard"
   tenant_id                  = data.azurerm_client_config.current.tenant_id
   rbac_authorization_enabled = true
-  tags = {
+  tags                       = {
     environment = local.environment
   }
-  access_policy {
-    tenant_id          = data.azurerm_client_config.current.tenant_id
-    object_id          = data.azurerm_client_config.current.object_id
-    secret_permissions = ["Get", "List", "Set", "Delete"]
+  access_policy = []
+}
+
+# Grant the authenticated deployment service principal data-plane access to keys.
+# Its existing role-assignment permissions must be inherited by this new vault.
+resource "azurerm_role_assignment" "deployment_key_vault_crypto_officer" {
+  scope                            = azurerm_key_vault.key_vault.id
+  role_definition_name             = "Key Vault Crypto Officer"
+  principal_id                     = data.azurerm_client_config.current.object_id
+  principal_type                   = "ServicePrincipal"
+  skip_service_principal_aad_check = true
+}
+
+# A successful role-assignment write does not mean Key Vault has applied it yet.
+resource "terraform_data" "key_vault_rbac_ready" {
+  triggers_replace = [
+    azurerm_role_assignment.deployment_key_vault_crypto_officer.id,
+  ]
+
+  provisioner "local-exec" {
+    command     = "bash \"${path.module}/scripts/wait-for-key-vault-rbac.sh\""
+    interpreter = ["/bin/bash", "-c"]
+    environment = {
+      KEY_VAULT_NAME = azurerm_key_vault.key_vault.name
+    }
+  }
+
+  lifecycle {
+    replace_triggered_by = [azurerm_role_assignment.deployment_key_vault_crypto_officer]
   }
 }
 
@@ -98,7 +123,7 @@ resource "azurerm_storage_account" "storage_account" {
   account_tier             = "Standard"
   account_replication_type = "LRS"
   depends_on               = [azurerm_log_analytics_workspace.log_analytics]
-  tags = {
+  tags                     = {
     environment = local.environment
   }
 }
@@ -110,7 +135,7 @@ resource "azurerm_virtual_network" "vnet" {
   resource_group_name = azurerm_resource_group.root.name
   address_space       = ["10.0.0.0/16"]
   depends_on          = [azurerm_log_analytics_workspace.log_analytics]
-  tags = {
+  tags                = {
     environment = local.environment
   }
 }
@@ -144,7 +169,7 @@ resource "azurerm_key_vault_key" "foundry_encryption_key" {
   key_type     = "RSA"
   key_size     = 2048
   key_opts     = ["decrypt", "encrypt", "sign", "verify", "wrapKey", "unwrapKey"]
-  depends_on   = [azurerm_log_analytics_workspace.log_analytics]
+  depends_on   = [terraform_data.key_vault_rbac_ready]
   lifecycle {
     prevent_destroy = true
   }
@@ -162,7 +187,7 @@ resource "azurerm_cognitive_account" "foundry_service" {
   sku_name                   = "S0"
   custom_subdomain_name      = "fs-${local.root_resource_group_name}"
   project_management_enabled = true
-  depends_on = [
+  depends_on                 = [
     azurerm_log_analytics_workspace.log_analytics,
     azurerm_application_insights.app_insights,
     azurerm_cosmosdb_account.cosmos_db,
@@ -196,7 +221,7 @@ resource "azurerm_cognitive_account_project" "foundry_project" {
   name                 = "fp-${local.root_resource_group_name}"
   location             = azurerm_resource_group.root.location
   cognitive_account_id = azurerm_cognitive_account.foundry_service.id
-  depends_on = [
+  depends_on           = [
     azurerm_cognitive_account.foundry_service
   ]
   identity {
@@ -204,7 +229,7 @@ resource "azurerm_cognitive_account_project" "foundry_project" {
   }
 
   description = "First project in the Microsoft Foundry service"
-  tags = {
+  tags        = {
     environment = local.environment
   }
 }
