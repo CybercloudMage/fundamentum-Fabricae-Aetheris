@@ -196,7 +196,8 @@ resource "azurerm_cognitive_account" "foundry_service" {
     azurerm_subnet.inbound_subnet,
     azurerm_subnet.outbound_subnet,
     azurerm_key_vault.key_vault,
-    azurerm_key_vault_key.foundry_encryption_key
+    azurerm_key_vault_key.foundry_encryption_key,
+    random_id.foundry_project_name
   ]
 
   identity {
@@ -218,7 +219,7 @@ resource "azurerm_cognitive_account" "foundry_service" {
 
 # First project in the Microsoft Foundry service
 resource "azurerm_cognitive_account_project" "foundry_project" {
-  name                 = "fp-${local.root_resource_group_name}"
+  name                 = local.foundry_project_name
   location             = azurerm_resource_group.root.location
   cognitive_account_id = azurerm_cognitive_account.foundry_service.id
   depends_on = [
