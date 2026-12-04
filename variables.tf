@@ -94,7 +94,7 @@ resource "random_id" "key_vault_name" {
 }
 
 resource "random_id" "storage_account_name" {
-  byte_length = 12
+  byte_length = 11
 }
 
 # Locals created to address space trimming and other issues that might be problematic for the deployments.

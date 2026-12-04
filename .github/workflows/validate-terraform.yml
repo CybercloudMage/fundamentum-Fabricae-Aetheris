@@ -1,0 +1,46 @@
+name: Validate Terraform
+
+on:
+  pull_request:
+    paths:
+      - '**.tf'
+      - '**.tftest.hcl'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/validate-terraform.yml'
+  push:
+    branches: [main]
+    paths:
+      - '**.tf'
+      - '**.tftest.hcl'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/validate-terraform.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ">= 1.17.0, < 1.18.0"
+
+      - name: Check formatting
+        run: terraform fmt -check -diff -recursive
+
+      - name: Initialize without Azure backend
+        run: terraform init -backend=false -input=false
+
+      - name: Validate configuration
+        run: terraform validate -no-color
+
+      - name: Test generated names and deployment permissions
+        run: terraform test -no-color
+
+      - name: Test RBAC readiness polling
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v

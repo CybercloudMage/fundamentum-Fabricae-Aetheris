@@ -44,10 +44,35 @@ resource "azurerm_key_vault" "key_vault" {
   tags = {
     environment = local.environment
   }
-  access_policy {
-    tenant_id          = data.azurerm_client_config.current.tenant_id
-    object_id          = data.azurerm_client_config.current.object_id
-    secret_permissions = ["Get", "List", "Set", "Delete"]
+  access_policy = []
+}
+
+# Grant the authenticated deployment service principal data-plane access to keys.
+# Its existing role-assignment permissions must be inherited by this new vault.
+resource "azurerm_role_assignment" "deployment_key_vault_crypto_officer" {
+  scope                            = azurerm_key_vault.key_vault.id
+  role_definition_name             = "Key Vault Crypto Officer"
+  principal_id                     = data.azurerm_client_config.current.object_id
+  principal_type                   = "ServicePrincipal"
+  skip_service_principal_aad_check = true
+}
+
+# A successful role-assignment write does not mean Key Vault has applied it yet.
+resource "terraform_data" "key_vault_rbac_ready" {
+  triggers_replace = [
+    azurerm_role_assignment.deployment_key_vault_crypto_officer.id,
+  ]
+
+  provisioner "local-exec" {
+    command     = "bash \"${path.module}/scripts/wait-for-key-vault-rbac.sh\""
+    interpreter = ["/bin/bash", "-c"]
+    environment = {
+      KEY_VAULT_NAME = azurerm_key_vault.key_vault.name
+    }
+  }
+
+  lifecycle {
+    replace_triggered_by = [azurerm_role_assignment.deployment_key_vault_crypto_officer]
   }
 }
 
@@ -144,7 +169,7 @@ resource "azurerm_key_vault_key" "foundry_encryption_key" {
   key_type     = "RSA"
   key_size     = 2048
   key_opts     = ["decrypt", "encrypt", "sign", "verify", "wrapKey", "unwrapKey"]
-  depends_on   = [azurerm_log_analytics_workspace.log_analytics]
+  depends_on   = [terraform_data.key_vault_rbac_ready]
   lifecycle {
     prevent_destroy = true
   }
