@@ -53,6 +53,10 @@ run "generated_names" {
   plan_options {
     target = [random_id.key_vault_name, random_id.storage_account_name]
   }
+}
+
+run "deployment_key_permissions" {
+  command = plan
 
   assert {
     condition     = can(regex("^[a-z0-9]{24}$", local.storage_account_name))
@@ -63,10 +67,6 @@ run "generated_names" {
     condition     = can(regex("^[a-z0-9]{24}$", local.key_vault_name))
     error_message = "The generated Key Vault name must be 24 lowercase alphanumeric characters."
   }
-}
-
-run "deployment_key_permissions" {
-  command = plan
 
   assert {
     condition     = azurerm_key_vault.key_vault.rbac_authorization_enabled && length(azurerm_key_vault.key_vault.access_policy) == 0
