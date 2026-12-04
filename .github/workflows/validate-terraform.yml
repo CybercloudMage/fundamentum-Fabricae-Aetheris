@@ -31,7 +31,7 @@ jobs:
           terraform_version: ">= 1.17.0, < 1.18.0"
 
       - name: Check formatting
-        run: terraform fmt -check -recursive
+        run: terraform fmt -check -diff -recursive
 
       - name: Initialize without Azure backend
         run: terraform init -backend=false -input=false
