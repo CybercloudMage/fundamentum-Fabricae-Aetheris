@@ -196,8 +196,7 @@ resource "azurerm_cognitive_account" "foundry_service" {
     azurerm_subnet.inbound_subnet,
     azurerm_subnet.outbound_subnet,
     azurerm_key_vault.key_vault,
-    azurerm_key_vault_key.foundry_encryption_key,
-    random_id.foundry_project_name
+    azurerm_key_vault_key.foundry_encryption_key
   ]
 
   identity {
