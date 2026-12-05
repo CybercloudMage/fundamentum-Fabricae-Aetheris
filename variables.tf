@@ -97,14 +97,6 @@ resource "random_id" "storage_account_name" {
   byte_length = 11
 }
 
-resource "random_id" "foundry_project_name" {
-  byte_length = 11
-}
-
-resource "random_id" "cognitive_services_instance_name" {
-  byte_length = 11
-}
-
 # Locals created to address space trimming and other issues that might be problematic for the deployments.
 locals {
   arm_tenant_id            = trimspace(var.ARM_TENANT_ID)
@@ -116,7 +108,4 @@ locals {
   foundry_public_ip        = trimspace(var.FOUNDRY_PUBLIC_IP)
   key_vault_name           = "kv${random_id.key_vault_name.hex}"
   storage_account_name     = "st${random_id.storage_account_name.hex}"
-  foundry_project_name     = "fp${random_id.foundry_project_name.hex}"
-  cognitive_services_instance_name = "cs${random_id.cognitive_services_instance_name.hex}"
-
 }

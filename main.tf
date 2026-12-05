@@ -219,7 +219,7 @@ resource "azurerm_cognitive_account" "foundry_service" {
 
 # First project in the Microsoft Foundry service
 resource "azurerm_cognitive_account_project" "foundry_project" {
-  name                 = local.foundry_project_name
+  name                 = "fp-${local.root_resource_group_name}"
   location             = azurerm_resource_group.root.location
   cognitive_account_id = azurerm_cognitive_account.foundry_service.id
   depends_on = [
